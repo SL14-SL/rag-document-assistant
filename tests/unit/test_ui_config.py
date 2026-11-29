@@ -56,7 +56,7 @@ def test_customer_configuration(project, monkeypatch):
     )
 
 
-def test_customer_defaults_to_local_provider(project, monkeypatch):
+def test_customer_defaults_to_openai_provider(project, monkeypatch):
     monkeypatch.setenv(
         "RAG_CORPUS_ROOT",
         "customer_data",
@@ -64,8 +64,8 @@ def test_customer_defaults_to_local_provider(project, monkeypatch):
 
     config = load_app_config(project)
 
-    assert config.provider == "ollama"
-    assert config.allowed_providers == ("ollama",)
+    assert config.provider == "openai"
+    assert config.allowed_providers == ("openai",)
 
 
 def test_absolute_corpus_path(project, monkeypatch):

@@ -43,8 +43,8 @@ def main() -> None:
     if config.is_demo:
         raise RuntimeError("Expected customer configuration")
 
-    if config.allowed_providers != ("ollama",):
-        raise RuntimeError("Expected local-only provider configuration")
+    if config.allowed_providers != ("openai",):
+        raise RuntimeError("Expected OpenAI-only provider configuration")
 
     print("PASS: customer configuration and provider restriction")
 

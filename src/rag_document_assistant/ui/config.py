@@ -36,7 +36,7 @@ def load_app_config(project_root: Path) -> AppConfig:
 
     is_demo = corpus_root == project_root
 
-    default_provider = "both" if is_demo else "ollama"
+    default_provider = "both" if is_demo else "openai"
 
     provider = os.getenv(
         "RAG_PROVIDER",
