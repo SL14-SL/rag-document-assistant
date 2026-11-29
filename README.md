@@ -50,8 +50,8 @@ an answer.
 - Separate customer corpora, indexes and answer reports.
 - BM25 baseline and semantic retrieval.
 - A persisted semantic index and an in-memory search model.
-- Local generation through Ollama.
-- Optional OpenAI generation through the Responses API.
+- OpenAI generation through the Responses API as the default customer provider.
+- Optional local generation through Ollama, subject to hardware and model validation.
 - Original source passages and downloadable source PDFs.
 - Saved requests, answers, timings and provider metadata.
 - Retrieval evaluation and manual answer-quality review.
@@ -86,8 +86,8 @@ pipeline. Provider failures do not trigger an automatic fallback.
 
 - Python 3.12.
 - uv.
-- Ollama with `qwen2.5:14b` for local generation.
-- An OpenAI API key and available API credit for API generation.
+- An OpenAI API key and available API credit for standard customer deployments.
+- Optional: Ollama with a validated model and suitable inference hardware.
 
 The first installation downloads Python packages. Semantic retrieval
 also requires an initial download of
@@ -296,20 +296,22 @@ uv run python -m rag_document_assistant.ingestion \
     --output customer_data/artifacts/sections.jsonl
 ```
 
-Start the customer application with local Ollama:
+Start the customer application with OpenAI after configuring
+`OPENAI_API_KEY` as described above:
 
 ```bash
-RAG_CORPUS_ROOT=customer_data RAG_PROVIDER=ollama \
+RAG_CORPUS_ROOT=customer_data RAG_PROVIDER=openai \
     uv run streamlit run app.py --server.address 127.0.0.1
 ```
 
-For OpenAI, set `OPENAI_API_KEY` as described above and replace
-`RAG_PROVIDER=ollama` with `RAG_PROVIDER=openai`.
+For optional local generation, set `RAG_PROVIDER=ollama`.
+Ensure that suitable hardware, a running Ollama service and a
+validated model are available.
 
 | Environment variable | Purpose |
 | --- | --- |
 | `RAG_CORPUS_ROOT` | Corpus directory, absolute or relative to the application root; defaults to the bundled demo. |
-| `RAG_PROVIDER` | `ollama`, `openai` or `both`; defaults to `ollama` for a separate customer corpus and `both` for the demo. |
+| `RAG_PROVIDER` | `ollama`, `openai` or `both`; defaults to `openai` for a separate customer corpus and `both` for the demo. |
 | `OLLAMA_BASE_URL` | Ollama server address. |
 | `OPENAI_API_KEY` | API credential for OpenAI generation. |
 
@@ -338,7 +340,7 @@ docker compose down
 export RAG_UID="$(id -u)"
 export RAG_GID="$(id -g)"
 export RAG_DATA_DIR="$PWD/customer_data"
-export RAG_PROVIDER=ollama
+export RAG_PROVIDER=openai
 mkdir -p "$RAG_DATA_DIR/pdfs" "$RAG_DATA_DIR/artifacts/answers"
 # Copy your PDFs into the pdfs/ directory before preparing the corpus.
 docker compose -f compose.customer.yaml build app
@@ -355,13 +357,16 @@ docker compose -f compose.customer.yaml run --rm prepare \
 docker compose -f compose.customer.yaml up -d --no-build --wait
 ```
 
-Open http://localhost:8501. The port is bound to localhost. For Ollama,
-ensure the host service and model are available as described in the demo
-Docker section. For OpenAI, explicitly set `RAG_PROVIDER=openai` and
-`OPENAI_API_KEY`, then recreate the container:
+Open http://localhost:8501. The port is bound to localhost.
+
+OpenAI is the default customer provider. Configure
+`OPENAI_API_KEY` before starting the application.
+
+For optional local generation, ensure that the Ollama service
+and selected model are available, then run:
 
 ```bash
-RAG_PROVIDER=openai docker compose -f compose.customer.yaml up \
+RAG_PROVIDER=ollama docker compose -f compose.customer.yaml up \
     -d --force-recreate --no-build --wait
 ```
 
@@ -423,10 +428,22 @@ information gaps.
 
 ## Evaluation
 
-The following historical evaluation results refer to the Nordlicht corpus
-and the earlier generation configuration, not the new generic customer
-import or current `grounded-v1.3` prompt. The Nordlicht dataset contains
-30 questions: 24 development questions and six validation questions.
+The customer deployment was evaluated using the independent synthetic
+Westbridge Manufacturing corpus containing 20 PDFs and 200 pages.
+
+- Evidence recall@5: 100%.
+- OpenAI answer evaluation: 10/10 correct and complete answers.
+- Ollama initial answer evaluation: 9/10 correct and complete answers.
+- Current generation prompt: `grounded-v1.4`.
+
+OpenAI is the default customer provider. Ollama requires
+customer-specific hardware and model validation.
+
+See [Customer corpus evaluation](reports/answer-evaluation/customer-validation.md)
+and [Corpus capacity validation](reports/customer-corpus-validation.md).
+
+The following historical results refer to the original Nordlicht
+portfolio corpus and earlier generation configurations.
 
 ### Retrieval baseline
 
@@ -484,15 +501,15 @@ final evaluation.
 - Historical questions may require archived sources absent from the
   active index.
 - The dataset and questions were jointly AI-assisted and are small.
-- The bundled demo PDFs are normally one page each. Generic multi-page
-  PDFs have been tested with a small independent synthetic corpus.
+- Generic multi-page PDFs have been validated using independent
+  synthetic customer corpora containing 20 documents and 200 pages.
+- The Starter service scope is limited to 20 PDFs, 200 pages and
+  10 evaluation questions. These commercial limits are not enforced
+  by the application.
 - OCR and encrypted PDFs are unsupported; complex tables and diverse
   real-world layouts have not been evaluated.
 - The application has no user authentication or document-level access
   control and is intended for local, trusted-user deployments.
-- A 20-document, 200-page customer corpus and a fresh answer-quality
-  evaluation of both providers remain to be verified. The software does
-  not enforce these proposed service limits.
 - Evaluation results do not establish reliability on real company data.
 
 ## Development checks
@@ -504,7 +521,7 @@ uv run pytest -q
 
 ### Validation results
 
-Latest functional verification: 2026-11-28.
+Latest functional verification: 2026-11-29.
 
 | Validation | Result |
 | --- | --- |
@@ -528,6 +545,16 @@ Latest functional verification: 2026-11-28.
 | Changed PDF and stale index detection | Passed |
 | Document update without image rebuild | Passed |
 | Automated demo and customer Docker smoke checks | Passed |
+| Customer corpus capacity (20 PDFs, 200 pages) | Passed |
+| Dense customer corpus stress test (600 chunks) | Passed |
+| Customer retrieval evaluation (recall@5) | 100% |
+| OpenAI customer answer evaluation (grounded-v1.4) | 10/10 passed |
+| Ollama customer answer evaluation (grounded-v1.3) | 9/10 passed; conflict handling failed |
+| Ollama conflict diagnostic retest (grounded-v1.4) | Unsupported conclusion corrected |
+| OpenAI default customer configuration | Passed |
+| Fresh customer installation from repository clone | Passed |
+| Customer configuration through `.env.example` | Passed |
+| Manifest, index and report persistence after container recreation | Passed |
 
 Functional verification complements the automated software tests
 and the separate retrieval and answer-quality evaluations.

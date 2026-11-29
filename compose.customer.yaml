@@ -9,7 +9,7 @@ services:
     environment:
       HOME: /tmp
       RAG_CORPUS_ROOT: /customer_data
-      RAG_PROVIDER: "${RAG_PROVIDER:-ollama}"
+      RAG_PROVIDER: "${RAG_PROVIDER:-openai}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
     volumes:

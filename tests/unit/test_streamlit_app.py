@@ -75,14 +75,19 @@ def test_demo_displays_portfolio_notice():
     )
 
 
-def test_customer_defaults_to_ollama(customer_corpus):
+def test_customer_defaults_to_openai(customer_corpus):
     app = run_app()
 
     assert len(app.sidebar.selectbox) == 0
 
     assert any(
-        "Answer provider: Local Ollama" in element.value
+        "Answer provider: OpenAI API" in element.value
         for element in app.sidebar.markdown
+    )
+
+    assert any(
+        "sent to OpenAI" in element.value
+        for element in app.sidebar.warning
     )
 
 
@@ -440,7 +445,7 @@ def test_customer_report_is_saved_in_customer_directory(
 
     assert report["question"] == QUESTION
     assert report["answer"] == ANSWER
-    assert report["provider"] == "ollama"
+    assert report["provider"] == "openai"
 
     assert report["sources"][0]["source_path"] == (
         "pdfs/returns_policy.pdf"
@@ -465,7 +470,7 @@ def test_changed_pdf_prevents_generation_with_cached_index(
 
     assert not app.error
 
-    mocked_providers["ollama"].assert_called_once()
+    mocked_providers["openai"].assert_called_once()
 
     pdf = (
         indexed_customer_corpus
@@ -483,8 +488,8 @@ def test_changed_pdf_prevents_generation_with_cached_index(
 
     assert "report" not in app.session_state
 
-    mocked_providers["ollama"].assert_called_once()
-    mocked_providers["openai"].assert_not_called()
+    mocked_providers["openai"].assert_called_once()
+    mocked_providers["ollama"].assert_not_called()
 
     assert len(
         saved_reports(indexed_customer_corpus)
@@ -523,8 +528,8 @@ def test_changed_manifest_prevents_generation_with_cached_index(
 
     assert "report" not in app.session_state
 
-    mocked_providers["ollama"].assert_called_once()
-    mocked_providers["openai"].assert_not_called()
+    mocked_providers["openai"].assert_called_once()
+    mocked_providers["ollama"].assert_not_called()
 
     assert len(
         saved_reports(indexed_customer_corpus)
@@ -576,7 +581,7 @@ def test_new_question_clears_previous_answer(
     assert "report" not in app.session_state
     assert "report_path" not in app.session_state
 
-    mocked_providers["ollama"].assert_called_once()
+    mocked_providers["openai"].assert_called_once()
 
     assert len(
         saved_reports(indexed_customer_corpus)
