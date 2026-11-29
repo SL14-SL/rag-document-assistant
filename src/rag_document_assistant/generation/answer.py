@@ -11,7 +11,7 @@ from rag_document_assistant.retrieval.bm25 import SearchResult
 
 DEFAULT_GENERATION_MODEL = "qwen2.5:14b"
 DEFAULT_SEED = 42
-PROMPT_VERSION = "grounded-v1.3"
+PROMPT_VERSION = "grounded-v1.4"
 
 SYSTEM_PROMPT = """
 You are an internal document assistant.
@@ -24,6 +24,12 @@ Rules:
   for example [DOC-001:S1] or [NL-09:S1].
 - Use only source IDs provided in the request.
 - If sources disagree, describe the disagreement and cite both sides.
+- Do not resolve conflicting rules unless the supplied evidence explicitly
+  establishes which rule takes precedence.
+- If no precedence is established, state that no definitive answer can
+  be determined from the available documents.
+- Do not assume that a stricter, longer or more recent rule automatically
+  takes precedence.
 - If the sources do not establish the answer, explicitly say that
   the available documents do not provide enough information.
 - Absence of a rule does not mean something is forbidden.
