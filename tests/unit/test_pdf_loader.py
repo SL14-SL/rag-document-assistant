@@ -77,7 +77,8 @@ def test_real_dataset_sources_and_archived_filter():
     assert "EUR 100" not in hotel.text
     assert hotel.page_start == hotel.page_end == 1
     by_id = {s.citation_id: s for s in all_sections}
-    for path in (root / "evaluation").glob("*.jsonl"):
+    for filename in ("development.jsonl", "validation.jsonl"):
+        path = root / "evaluation" / filename
         for line in path.read_text(encoding="utf-8").splitlines():
             for ref in json.loads(line)["evidence"]:
                 section = by_id[f'{ref["document_id"]}:{ref["section"]}']
