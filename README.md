@@ -552,6 +552,9 @@ Latest functional verification: 2026-11-29.
 | Ollama customer answer evaluation (grounded-v1.3) | 9/10 passed; conflict handling failed |
 | Ollama conflict diagnostic retest (grounded-v1.4) | Unsupported conclusion corrected |
 | OpenAI default customer configuration | Passed |
+| Fresh customer installation from repository clone | Passed |
+| Customer configuration through `.env.example` | Passed |
+| Manifest, index and report persistence after container recreation | Passed |
 
 Functional verification complements the automated software tests
 and the separate retrieval and answer-quality evaluations.
