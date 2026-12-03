@@ -27,3 +27,6 @@ docs/images/fiverr_*.png
 
 # Confidential customer documents and generated indexes
 /customer_data/
+
+# Private customer deployment documentation
+/docs/customer-deployment.md
