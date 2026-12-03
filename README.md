@@ -1,608 +1,313 @@
+
 # Document Assistant with Source Citations and Evaluation
 
-[![CI](https://github.com/SL14-SL/rag-document-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/SL14-SL/rag-document-assistant/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-[![Ruff](https://img.shields.io/badge/Lint-Ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
-[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![uv](https://img.shields.io/badge/Dependencies-uv-DE5FE9)](https://docs.astral.sh/uv/)
+[![CI](https://github.com/SL14-SL/rag-document-assistant/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SL14-SL/rag-document-assistant/actions/workflows/ci.yml)
+[![Docker Build](https://github.com/SL14-SL/rag-document-assistant/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/SL14-SL/rag-document-assistant/actions/workflows/docker.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-An English-language RAG application for querying text-based PDF documents.
-It supports the bundled fictional Nordlicht company corpus and separate
-customer document collections, combining local semantic retrieval with
-local Ollama generation or an explicitly selected OpenAI API backend.
+A retrieval-augmented generation (RAG) application for querying
+company documents using natural-language questions, built with
+**Python, Streamlit, Sentence Transformers, OpenAI, and Ollama**.
 
-Answers are displayed alongside the original passages supplied to the
-model, including document titles, versions, page references and PDF
-downloads.
+The project demonstrates how existing PDF documents can be made
+accessible through an AI assistant that presents generated answers
+alongside original source passages, page references, and downloadable
+documents.
 
-## Project overview
+It supports both a bundled fictional company corpus and separate
+customer document collections, with configurable generation providers,
+repeatable evaluation, and containerized deployment.
 
-Download the one-page project summary:
+## Business Value
 
-- [English – Case Study (PDF)](docs/rag_document_assistant_case_study_en.pdf)
-- [Deutsch – Projektübersicht (PDF)](docs/rag_document_assistant_case_study_de.pdf)
+Company knowledge is often distributed across policy documents,
+manuals, and internal guidelines, making relevant information
+difficult and time-consuming to find.
 
-## Application preview
+This project demonstrates how document-based AI assistance can
+simplify access to existing knowledge while keeping the original
+source material available for review.
+
+- **Less manual searching:** Retrieve relevant information from
+  existing PDF documents through natural-language questions.
+- **Traceable answers:** Review original source passages,
+  page references, and downloadable documents.
+- **Transparent limitations:** Surface conflicting information
+  and acknowledge insufficient evidence.
+- **Flexible deployment:** Choose between API-based generation
+  and local language models according to operational requirements.
+- **Repeatable quality assessment:** Evaluate retrieval performance
+  and answer quality against predefined questions and evidence.
+
+The solution can serve as a foundation for customer-specific
+document assistants and internal knowledge management applications.
+
+## Application Preview
 
 ### Answer with source evidence
 
 ![Answer with original source passage and PDF download](docs/images/answer-with-sources.png)
 
-### Conflicting documents
+The application presents generated answers alongside the original
+source passages, including document titles, versions, page references,
+and downloadable PDFs.
 
-The assistant identifies contradictory retention periods and refers
-the question to the system owner.
+### Conflicting documents
 
 ![Conflicting backup retention policies](docs/images/conflicting-sources.png)
 
-### Insufficient information
+The assistant is designed to identify conflicting source information
+rather than silently selecting one of the available statements.
 
-The assistant states when the supplied documents do not establish
-an answer.
+### Insufficient information
 
 ![Explicit information gap for annual leave entitlement](docs/images/insufficient-information.png)
 
+The assistant is designed to acknowledge when the supplied documents
+do not establish an answer.
+
+### Project Case Studies
+
+- [English Case Study (PDF)](docs/rag_document_assistant_case_study_en.pdf)
+- [Deutsche Case Study (PDF)](docs/rag_document_assistant_case_study_de.pdf)
+
 ## Features
 
-- PDF ingestion with document, section and page metadata.
-- Generic PDF import with automatic manifest generation, SHA256 checksums
-  and token-aware, overlapping page-level chunks.
-- Separate customer corpora, indexes and answer reports.
-- BM25 baseline and semantic retrieval.
-- A persisted semantic index and an in-memory search model.
-- OpenAI generation through the Responses API as the default customer provider.
-- Optional local generation through Ollama, subject to hardware and model validation.
-- Original source passages and downloadable source PDFs.
-- Saved requests, answers, timings and provider metadata.
-- Retrieval evaluation and manual answer-quality review.
-- Automated software tests and continuous integration.
-- Streamlit interface with a light theme, provider selection and question reset.
-- Docker demo deployment with a prebuilt semantic index and a separate
-  customer configuration with read-only documents and index.
-- Configurable generation provider restrictions and document updates without
-  rebuilding the customer application image.
-- Automated container build and smoke checks for both deployment modes.
+### Document Processing and Retrieval
 
-Each question is independent. Previous questions and answers are not
-included in subsequent requests.
+- Structured and generic text-based PDF ingestion.
+- Automatic document manifest generation and SHA-256 checksums.
+- Token-aware overlapping passages with page references.
+- Local semantic retrieval and persisted indexes.
+- Separate document collections and evaluation baselines.
+
+### Answer Generation and Evidence
+
+- OpenAI generation through the Responses API.
+- Optional local generation through Ollama.
+- Shared retrieval and prompt construction pipeline.
+- Source ID checks and original source passages.
+- Downloadable PDFs and persistent answer reports.
+- Prompt-based handling of conflicting and insufficient evidence.
+
+### Reliability and Deployment
+
+- Corpus integrity checks and stale-index detection.
+- Cached embedding model and semantic index.
+- Reproducible Docker Compose deployments.
+- Non-root container execution.
+- Read-only customer documents and indexes.
+- Configurable generation provider restrictions.
+- Customer document updates without rebuilding the application image.
+- Automated software tests and container smoke checks.
 
 ## Architecture
 
-1. Extract structured sections (demo) or token-aware page-level passages
-   (generic PDFs).
-2. Build a semantic index of active document sections.
-3. Retrieve the five most relevant sections for a question.
-4. Send the question and source passages to the selected language model.
-5. Check whether detected source IDs belong to the supplied passages.
-6. Display the answer and all supplied source passages.
+```mermaid
+flowchart TD
+    subgraph PREP["Document Preparation"]
+        A[PDF Documents] --> B[Ingestion and Chunking]
+        B --> C[Local Embedding Model]
+        C --> D[(Semantic Index)]
+    end
 
-The search model and index remain cached between questions in Streamlit.
-Before a new request, the manifest and active PDF checksums are verified;
-a changed manifest or index invalidates the relevant cache key.
-Generation providers share the same prompt construction and retrieval
-pipeline. Provider failures do not trigger an automatic fallback.
+    subgraph QA["Question Answering"]
+        E[User Question] --> F[Corpus and Index Verification]
+        D --> F
+        F --> G[Semantic Retrieval]
+        G --> H[Top 5 Source Passages]
+        H --> I[Prompt Construction]
+        I --> J{Generation Provider}
 
-## Requirements
+        J -->|API| K[OpenAI]
+        J -->|Local| L[Ollama]
 
-- Python 3.12.
-- uv.
-- An OpenAI API key and available API credit for standard customer deployments.
-- Optional: Ollama with a validated model and suitable inference hardware.
+        K --> M[Source ID Checks]
+        L --> M
 
-The first installation downloads Python packages. Semantic retrieval
-also requires an initial download of
-`sentence-transformers/all-MiniLM-L6-v2`.
+        M --> N[Answer and Source Evidence]
+        H --> N
+        N --> O[(Answer Reports)]
+    end
 
-Local generation was tested on an Intel i7-8665U laptop with approximately
-32 GB RAM and CPU-only inference. It is functional but slow.
+    classDef infrastructure fill:#E8F0ED,stroke:#8BA99E,color:#123B35
+    classDef automation fill:#D8F3E8,stroke:#00866E,color:#123B35
+    classDef success fill:#00866E,stroke:#006B58,color:#FFFFFF
 
-## Installation
-
-From the repository root:
-
-```bash
-uv sync --locked --dev
-uv run python scripts/validate_dataset.py
+    class A,D,E,K,L,O infrastructure
+    class B,C,F,G,H,I,J,M automation
+    class N success
 ```
 
-## Prepare the local index (Nordlicht demo)
+Document preparation and question answering are separate processes.
 
-Extract PDF sections:
+The language model receives the user question and selected source
+passages rather than directly searching the entire document collection.
 
-```bash
-uv run python -m rag_document_assistant.ingestion
-```
+Source ID checks verify whether detected references correspond to
+supplied passages. They do not establish factual correctness or
+answer completeness.
 
-Build the semantic index:
+See [Technical Architecture](docs/architecture.md) for additional
+implementation details.
 
-```bash
-uv run python -m rag_document_assistant.retrieval.build_index
-```
+## Technology Stack
 
-The initial build may download the embedding model. After it is cached,
-the index can be rebuilt offline:
+| Component | Technology |
+|---|---|
+| Application | Python 3.12 |
+| User interface | Streamlit |
+| Semantic embeddings | Sentence Transformers, all-MiniLM-L6-v2 |
+| Retrieval | Local semantic search, BM25 evaluation baseline |
+| API generation | OpenAI Responses API |
+| Local generation | Ollama |
+| Environment management | uv |
+| Testing and quality | pytest, Ruff |
+| Deployment | Docker Compose |
+| CI | GitHub Actions |
 
-```bash
-HF_HUB_OFFLINE=1 uv run python \
-    -m rag_document_assistant.retrieval.build_index \
-    --offline
-```
+## Quick Start
 
-The indexed corpus contains 48 sections from 24 active documents.
-The archived policy is excluded from the active search index.
+The bundled Nordlicht demonstration includes a fictional company
+document collection with deliberate exceptions, conflicting policies,
+and information gaps.
 
-## Run the application (Nordlicht demo)
-
-```bash
-HF_HUB_OFFLINE=1 uv run streamlit run app.py \
-    --server.address 127.0.0.1
-```
-
-Open http://localhost:8501.
-
-### Local Ollama
-
-Ensure Ollama is running and install the tested model:
+### 1. Clone the repository
 
 ```bash
-ollama pull qwen2.5:14b
+git clone https://github.com/SL14-SL/rag-document-assistant.git
+cd rag-document-assistant
 ```
 
-Select **Local Ollama** in the sidebar.
+### 2. Configure a generation provider
 
-After the initial downloads, retrieval and generation can run locally
-without an external model API.
+The demonstration supports:
 
-### OpenAI API
+- **OpenAI API:** Requires an API key and available API credit.
+- **Local Ollama:** Requires a running Ollama service and a suitable
+  generation model.
 
-Set `OPENAI_API_KEY` in the same terminal before starting Streamlit.
+See [Installation and Setup](docs/setup.md) for provider configuration.
 
-For zsh, execute this line, paste the key at the hidden prompt and press
-Enter:
-
-```bash
-read -rs "OPENAI_API_KEY?OpenAI API key: "
-```
-
-Then:
-
-```bash
-export OPENAI_API_KEY
-printf '\n'
-```
-
-Start Streamlit and select **OpenAI API** in the sidebar.
-
-The configured API model is `gpt-5.4-2026-03-05`.
-
-Questions and the five retrieved passages are sent to OpenAI. PDFs are
-not uploaded by this implementation. API requests incur usage charges.
-
-`HF_HUB_OFFLINE=1` applies to the local embedding model; it does not
-disable selected OpenAI requests.
-
-Never commit API keys or Streamlit secrets.
-
-## Run the Nordlicht demo with Docker
-
-Docker packages the Streamlit application, Python dependencies,
-embedding model and prepared index. Ollama and its generation models
-remain outside the container.
-
-Build and start:
+### 3. Start the application
 
 ```bash
 docker compose up -d --build
 ```
 
-Open http://localhost:8501.
+Open [http://localhost:8501](http://localhost:8501) and select the
+configured generation provider in the sidebar.
 
-The first build downloads dependencies and the embedding model.
-It does not generate answers or make paid API requests.
+The Docker image contains the bundled documents, embedding model,
+and prepared semantic index.
 
-### OpenAI generation
+### 4. Explore the demonstration
 
-Set `OPENAI_API_KEY` in your terminal before starting Compose, then
-select OpenAI API in the application.
-
-The key is passed at runtime and is not included in the image.
-After changing the key, recreate the app container:
-
-```bash
-docker compose up -d --force-recreate app
-```
-
-### Local Ollama generation
-
-Start Ollama on the host and ensure `qwen2.5:14b` is installed.
-Compose connects through `http://host.docker.internal:11434` by default.
-
-This connection was tested with Docker Desktop and Ollama running
-under WSL. Other Docker environments may require additional host
-network configuration.
-
-Override the address when needed:
-
-```bash
-OLLAMA_BASE_URL=http://your-ollama-host:11434 docker compose up -d
-```
-
-Outside Docker, the application defaults to `http://127.0.0.1:11434`.
-Generation and runtime metadata queries use the same configured address.
-
-### Health, reports and shutdown
-
-```bash
-docker compose ps
-curl --fail http://localhost:8501/_stcore/health
-docker compose logs --tail=50 app
-```
-
-The health endpoint checks the web server, not model availability
-or answer quality.
-
-Answer reports are stored in the `answer-reports` named volume,
-which survives container recreation. Removing volumes explicitly
-will delete those reports.
-
-The application runs as a non-root user.
-
-Stop the application:
-
-```bash
-docker compose down
-```
-
-Changes to the bundled demo documents require rebuilding the image.
-The separate customer deployment below does not require an image rebuild
-when its document collection changes.
-
-## Use your own PDF documents
-
-The generic importer accepts text-based PDFs without the Nordlicht section
-headings or embedded document metadata. It generates a separate manifest
-with document IDs, titles derived from filenames, relative PDF paths and
-SHA256 checksums. Unknown document versions are recorded as `unknown`;
-`active` means included in the search corpus, not verified policy validity.
-
-Place the PDFs directly in `customer_data/pdfs/` (nested directories are
-not searched). This directory is excluded from Git and the Docker build
-context by default. Use a separate directory for each customer collection;
-if you use another location, keep it outside version control and the build
-context. Do not commit confidential files or generated reports.
-
-### Local setup
-
-From the repository root, after installing dependencies:
-
-```bash
-mkdir -p customer_data/pdfs
-# Copy your text-based PDFs into customer_data/pdfs/ before continuing.
-uv run python -m rag_document_assistant.ingestion.manifest \
-    --root customer_data
-uv run python -m rag_document_assistant.retrieval.build_index \
-    --root customer_data \
-    --output customer_data/artifacts/index/semantic.npz
-```
-
-The initial index build may download the embedding model. Use `--offline`
-for subsequent builds when the model is cached.
-
-Optionally export the extracted passages for inspection:
-
-```bash
-uv run python -m rag_document_assistant.ingestion \
-    --root customer_data --offline \
-    --output customer_data/artifacts/sections.jsonl
-```
-
-Start the customer application with OpenAI after configuring
-`OPENAI_API_KEY` as described above:
-
-```bash
-RAG_CORPUS_ROOT=customer_data RAG_PROVIDER=openai \
-    uv run streamlit run app.py --server.address 127.0.0.1
-```
-
-For optional local generation, set `RAG_PROVIDER=ollama`.
-Ensure that suitable hardware, a running Ollama service and a
-validated model are available.
-
-| Environment variable | Purpose |
-| --- | --- |
-| `RAG_CORPUS_ROOT` | Corpus directory, absolute or relative to the application root; defaults to the bundled demo. |
-| `RAG_PROVIDER` | `ollama`, `openai` or `both`; defaults to `openai` for a separate customer corpus and `both` for the demo. |
-| `OLLAMA_BASE_URL` | Ollama server address. |
-| `OPENAI_API_KEY` | API credential for OpenAI generation. |
-
-The manifest and semantic index must exist before answering questions.
-Customer reports are saved under `artifacts/answers/streamlit/` within the
-configured corpus directory. Restrict access to this directory: reports
-contain questions, retrieved passages, answers and generation metadata.
-Provider restrictions apply to the application, not to network egress.
-
-### Customer deployment with Docker
-
-The customer Compose configuration uses the same image as the demo but
-mounts a separate document collection. The image still contains the public,
-synthetic Nordlicht corpus; customer files are not copied into the image.
-The `prepare` service writes the manifest and index without network access.
-The `app` service mounts the corpus read-only, with a separate writable
-mount for answer reports.
-
-The following commands assume Linux or WSL with Docker Compose and a
-non-root host user. Other host environments may require permission or
-network configuration adjustments. Stop any demo container or local
-Streamlit process using port 8501 before starting the customer app.
-
-```bash
-docker compose down
-export RAG_UID="$(id -u)"
-export RAG_GID="$(id -g)"
-export RAG_DATA_DIR="$PWD/customer_data"
-export RAG_PROVIDER=openai
-mkdir -p "$RAG_DATA_DIR/pdfs" "$RAG_DATA_DIR/artifacts/answers"
-# Copy your PDFs into the pdfs/ directory before preparing the corpus.
-docker compose -f compose.customer.yaml build app
-
-docker compose -f compose.customer.yaml run --rm prepare \
-    -m rag_document_assistant.ingestion.manifest \
-    --root /customer_data
-
-docker compose -f compose.customer.yaml run --rm prepare \
-    -m rag_document_assistant.retrieval.build_index \
-    --root /customer_data --offline \
-    --output /customer_data/artifacts/index/semantic.npz
-
-docker compose -f compose.customer.yaml up -d --no-build --wait
-```
-
-Open http://localhost:8501. The port is bound to localhost.
-
-OpenAI is the default customer provider. Configure
-`OPENAI_API_KEY` before starting the application.
-
-For optional local generation, ensure that the Ollama service
-and selected model are available, then run:
-
-```bash
-RAG_PROVIDER=ollama docker compose -f compose.customer.yaml up \
-    -d --force-recreate --no-build --wait
-```
-
-The `RAG_UID` and `RAG_GID` settings allow the non-root container to access
-host-owned files without relaxing index permissions. `RAG_DATA_DIR`
-selects the host corpus directory (default: `./customer_data`). Reports
-remain on the host after container removal. The application has no built-in
-user authentication and is not intended for public exposure.
-
-### Update customer documents without rebuilding the image
-
-Stop the application before changing the files to avoid displaying old
-answers alongside updated source PDFs. Back up the documents, manifest,
-index and reports as appropriate.
-
-```bash
-docker compose -f compose.customer.yaml down
-# Add, remove or replace PDFs in the configured pdfs/ directory.
-docker compose -f compose.customer.yaml run --rm prepare \
-    -m rag_document_assistant.ingestion.manifest \
-    --root /customer_data --overwrite
-
-docker compose -f compose.customer.yaml run --rm prepare \
-    -m rag_document_assistant.retrieval.build_index \
-    --root /customer_data --offline \
-    --output /customer_data/artifacts/index/semantic.npz
-
-docker compose -f compose.customer.yaml up -d --no-build --wait
-```
-
-Keep the desired provider and host directory configured when restarting.
-For local (non-Docker) use, stop Streamlit, regenerate the manifest with
-`--overwrite`, rebuild the customer index using the local command above,
-and restart Streamlit.
-
-Document IDs are assigned in sorted filename order and may change when
-files are added or removed; passage IDs can also change after editing.
-Review existing evaluation references and treat old reports as historical
-records. Regenerating a manifest replaces its entries and default metadata.
-A PDF checksum mismatch or a stale index prevents new answer generation.
-
-Generic passages preserve one-based PDF page numbers and are split using
-the embedding tokenizer, normally with a 200-token passage budget and
-30-token overlap, accounting for titles and headings. OCR is not supported;
-PDFs with unreadable pages (including blank pages), encryption or parsing
-errors are rejected. Complex layouts and tables require individual review.
-
-## Example questions
+Example questions:
 
 - How many days per week may I work remotely?
 - Can I book a hotel in Germany for EUR 140 per night?
-- Does P1 mean the issue will be resolved within 30 minutes?
-- What happens if an import file contains duplicate external_id values?
 - How long are internal knowledge platform backups retained?
 - How much annual leave am I entitled to?
 
-The corpus deliberately includes exceptions, conflicting policies and
-information gaps.
+Review the generated answers together with their original
+source passages.
 
-## Evaluation
+For local installation, provider configuration, health checks,
+and shutdown instructions, see
+[Installation and Setup](docs/setup.md).
 
-The customer deployment was evaluated using the independent synthetic
-Westbridge Manufacturing corpus containing 20 PDFs and 200 pages.
+## Customer Document Support
 
-- Evidence recall@5: 100%.
-- OpenAI answer evaluation: 10/10 correct and complete answers.
-- Ollama initial answer evaluation: 9/10 correct and complete answers.
-- Current generation prompt: `grounded-v1.4`.
+The application also supports separate collections of text-based
+PDF documents without requiring the structure or metadata of
+the bundled demonstration.
 
-OpenAI is the default customer provider. Ollama requires
-customer-specific hardware and model validation.
+Customer configurations support:
 
-See [Customer corpus evaluation](reports/answer-evaluation/customer-validation.md)
-and [Corpus capacity validation](reports/customer-corpus-validation.md).
+- Independent document manifests and semantic indexes.
+- Token-aware PDF processing with page-level references.
+- Offline containerized document preparation.
+- Read-only documents and indexes with separate answer reports.
+- Configurable OpenAI or Ollama generation.
+- Document updates without application image rebuilding.
 
-The following historical results refer to the original Nordlicht
-portfolio corpus and earlier generation configurations.
+Customer-specific deployments require document assessment,
+configuration, and quality validation.
 
-### Retrieval baseline
+## Evaluation and Verification
 
-On the 22 development questions eligible for the retrieval metric,
-semantic retrieval achieved:
+The customer deployment was evaluated using the independent
+synthetic Westbridge Manufacturing document corpus.
 
-- Evidence recall@5: 1.000.
-- Complete evidence@5: 1.000.
-- MRR@5: 0.955.
+| Metric | Recorded result |
+|---|---:|
+| PDF documents | 20 |
+| Total pages | 200 |
+| Evaluation questions | 10 |
+| Evidence recall@5 | 100% |
+| OpenAI answer evaluation | 10/10 correct and complete |
+| Initial Ollama answer evaluation | 9/10 correct and complete |
+| Dense corpus stress test | 600 chunks |
 
-These scores describe retrieval of annotated sections, not answer quality.
-The historical-policy case and the unanswerable case were excluded from
-that retrieval metric.
+The OpenAI evaluation used the `grounded-v1.4` generation prompt.
 
-### Local versus API generation
+The initial Ollama evaluation used `grounded-v1.3` and identified
+a failure in conflicting document handling. A targeted retest
+with `grounded-v1.4` corrected the investigated conclusion but
+did not constitute a complete independent reevaluation.
 
-A development comparison used identical prompt messages and source
-passages for all 24 questions.
+OpenAI is the default customer generation provider. Local generation
+requires customer-specific model and hardware validation.
 
-| Measure | Local Qwen 2.5 14B | OpenAI GPT-5.4 |
-| --- | --- | --- |
-| Content pass, including editorial notes | 22 | 22 |
-| Needs revision | 1 | 1 |
-| Insufficient historical source coverage | 1 | 1 |
-| Median generation request time | 146.26 seconds | 1.80 seconds |
+The project also includes automated software tests, linting,
+Docker image builds, and container smoke checks.
 
-These are manual, assistant-assisted content assessments. They do not
-certify perfect citation formatting or production readiness.
+Recorded functional verification on 2026-11-29 included
+182 passing automated software tests.
 
-The comparison demonstrates a latency advantage for the API on the
-tested CPU-only laptop. It does not demonstrate a higher content pass
-rate on this small development set.
+See:
 
-See
-[the comparison report](reports/answer-evaluation/local-vs-openai-v12.md).
+- [Evaluation and Quality Assessment](docs/evaluation.md)
+- [Customer Corpus Evaluation](reports/answer-evaluation/customer-validation.md)
+- [Corpus Capacity Validation](reports/customer-corpus-validation.md)
 
-### Validation
+These results describe tested synthetic configurations.
+They do not establish guaranteed answer quality for arbitrary
+real-world documents.
 
-The local grounded-v1.2 candidate met all predefined content criteria
-on four of six validation questions. Two answers were correct but
-incomplete under the existing rubric.
+## Documentation
 
-See
-[the validation review](reports/answer-evaluation/qwen25-14b-v12-validation.md).
+| Guide | Content |
+|---|---|
+| [Installation and Setup](docs/setup.md) | Local installation, Docker, and generation providers |
+| [Technical Architecture](docs/architecture.md) | Ingestion, retrieval, generation, and corpus integrity |
+| [Evaluation](docs/evaluation.md) | Current and historical quality assessment |
+| [Development and Verification](docs/development.md) | Repository structure, tests, and functional verification |
 
-The validation questions have now been inspected. Future changes informed
-by these results require fresh held-out questions for an independent
-final evaluation.
+## Demo Scope
 
-## System scope and design boundaries
+The bundled Nordlicht company documents and the Westbridge
+evaluation corpus are synthetic.
 
-- Generated answers can omit necessary conditions or process steps.
-- Valid source IDs do not establish factual support or completeness.
-- Showing original passages supports review but does not repair an answer.
-- Historical questions may require archived sources absent from the
-  active index.
-- The dataset and questions were jointly AI-assisted and are small.
-- Generic multi-page PDFs have been validated using independent
-  synthetic customer corpora containing 20 documents and 200 pages.
-- The Starter service scope is limited to 20 PDFs, 200 pages and
-  10 evaluation questions. These commercial limits are not enforced
-  by the application.
-- OCR and encrypted PDFs are unsupported; complex tables and diverse
-  real-world layouts have not been evaluated.
-- The application has no user authentication or document-level access
-  control and is intended for local, trusted-user deployments.
-- Evaluation results do not establish reliability on real company data.
+The project demonstrates a production-oriented document assistant
+architecture within a local, trusted-user deployment.
 
-## Development checks
+Current limitations include:
 
-```bash
-uv run ruff check app.py src tests scripts
-uv run pytest -q
-```
+- Generated answers may omit important conditions or process steps.
+- Valid source IDs do not guarantee factual support or completeness.
+- Each question is independent; conversational memory is not implemented.
+- OCR and encrypted PDFs are unsupported.
+- Complex layouts and tables require individual review.
+- User authentication and document-level access control are not implemented.
 
-### Validation results
+Production deployments require environment-specific security,
+privacy controls, access management, monitoring, and operational
+procedures.
 
-Latest functional verification: 2026-11-29.
+The application is not intended for direct public exposure.
 
-| Validation | Result |
-| --- | --- |
-| Ruff linting | Passed |
-| Automated software tests | 182 passed |
-| Docker image build | Passed |
-| Container health check | Passed |
-| OpenAI answer with source evidence | Passed |
-| OpenAI conflicting document handling | Passed |
-| OpenAI insufficient information handling | Passed |
-| Docker local Ollama generation | Passed |
-| Source PDF download | Passed |
-| Question reset | Passed |
-| Generic PDF import (three documents, six pages) | Passed |
-| Real-tokenizer chunking smoke test | Passed |
-| Persisted customer index retrieval (five questions, top 1) | 5/5 expected sources |
-| Customer Docker preparation and retrieval | Passed |
-| Customer generation through Ollama and OpenAI | Functionally verified |
-| Read-only customer corpus and writable reports | Passed |
-| Report persistence after container recreation | Passed |
-| Changed PDF and stale index detection | Passed |
-| Document update without image rebuild | Passed |
-| Automated demo and customer Docker smoke checks | Passed |
-| Customer corpus capacity (20 PDFs, 200 pages) | Passed |
-| Dense customer corpus stress test (600 chunks) | Passed |
-| Customer retrieval evaluation (recall@5) | 100% |
-| OpenAI customer answer evaluation (grounded-v1.4) | 10/10 passed |
-| Ollama customer answer evaluation (grounded-v1.3) | 9/10 passed; conflict handling failed |
-| Ollama conflict diagnostic retest (grounded-v1.4) | Unsupported conclusion corrected |
-| OpenAI default customer configuration | Passed |
-| Fresh customer installation from repository clone | Passed |
-| Customer configuration through `.env.example` | Passed |
-| Manifest, index and report persistence after container recreation | Passed |
-
-Functional verification complements the automated software tests
-and the separate retrieval and answer-quality evaluations.
-
-Tests use substitutes for model and API calls. They do not require a
-running Ollama service, downloaded embedding weights or an API key.
-
-GitHub Actions workflows verify code quality, automated software tests,
-Docker image builds and container smoke checks.
-
-They do not execute live answer-quality evaluations or paid API requests.
-
-## Repository structure
-
-- `app.py`: Streamlit interface.
-- `src/rag_document_assistant/ingestion/`: structured and generic PDF loading, manifest generation.
-- `src/rag_document_assistant/retrieval/`: search and index persistence.
-- `src/rag_document_assistant/generation/`: prompts and generation backends.
-- `src/rag_document_assistant/evaluation/`: evaluation tools.
-- `documents/`: editable Markdown authoring sources.
-- `documents_pdf/`: PDF retrieval corpus.
-- `evaluation/`: questions, evidence references and content criteria.
-- `reports/`: versioned evaluation findings.
-- `scripts/`: dataset and comparison utilities.
-- `tests/`: automated tests.
-- `artifacts/`: generated indexes and answer reports; ignored by Git.
-- `.streamlit/`: application theme configuration.
-- `src/rag_document_assistant/ui/`: interface styling and runtime configuration.
-- `compose.yaml`: bundled demo deployment.
-- `compose.customer.yaml`: customer deployment and offline preparation.
-- `customer_data/`: local customer PDFs, manifest, indexes and reports; ignored by Git and Docker builds.
-- `docs/`: application screenshots and bilingual project summaries.
-
-The bundled Nordlicht Markdown and PDF files represent the same documents.
-Do not index both copies.
-
-## Dataset
-
-Nordlicht Software and all policies in this repository are fictional.
-The corpus contains 25 English-language documents, including one archived
-policy.
-
-The fictional document snapshot is 6 November 2026. Active policies take
-effect on 1 October 2026.
-
-`manifest.json` records document metadata and file hashes. Intentional
-document changes require updated hashes and a review of evidence
-references.
-
-The materials are for demonstration and are not legal, tax or
-operational advice.
+See [Technical Architecture](docs/architecture.md) and
+[Evaluation](docs/evaluation.md) for additional system boundaries.
