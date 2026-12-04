@@ -311,3 +311,15 @@ The application is not intended for direct public exposure.
 
 See [Technical Architecture](docs/architecture.md) and
 [Evaluation](docs/evaluation.md) for additional system boundaries.
+
+## Usage
+
+This repository is provided for portfolio, demonstration
+and evaluation purposes.
+
+Local execution for technical evaluation is permitted.
+
+Commercial use, redistribution and incorporation into
+third-party products require prior written permission,
+except where otherwise permitted by applicable law
+or existing license rights.
